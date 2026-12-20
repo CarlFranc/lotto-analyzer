@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+
+# Automatic copies the app makes before every Excel change
+backups/
+
+# Temporary and lock files (Excel, LibreOffice, upload in progress)
+~$*.xlsx
+~$*.xlsm
+.~lock.*
+*.xlsx.part
+
+# Packaged downloads
+*.zip
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# Environment files
+.env
+.env.*

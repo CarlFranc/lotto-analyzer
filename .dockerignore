@@ -1,0 +1,37 @@
+# Version control and editors
+.git/
+.gitignore
+.vscode/
+.idea/
+
+# Python environments and caches
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+
+# App data not needed in the image
+backups/
+~$*.xlsx
+~$*.xlsm
+.~lock.*
+*.xlsx.part
+
+# Desktop launchers and packaged downloads
+START_APP.bat
+START_APP.command
+*.zip
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Secrets
+.env
+.env.*
+
+# Docker files themselves
+Dockerfile*
+.dockerignore
