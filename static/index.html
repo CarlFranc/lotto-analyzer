@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PCSO Lotto Analyzer</title>
+<link rel="stylesheet" href="/static/style.css?v=3">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">6</div>
+    <div>
+      <h1>PCSO Lotto Analyzer</h1>
+      <div class="sub" id="fileInfo">Loading…</div>
+    </div>
+  </div>
+  <div class="actions">
+    <button class="btn ghost" id="themeBtn" title="Switch light/dark">🌓 Theme</button>
+    <button class="btn ghost" id="uploadBtn">⇪ Upload Excel</button>
+    <button class="btn primary" id="addBtn">＋ Add result</button>
+  </div>
+</header>
+
+<nav class="tabs" id="tabs"></nav>
+
+<main id="main">
+  <div class="notice">
+    <strong>Please read:</strong> PCSO draws are random, and every combination has exactly the same chance.
+    No formula can predict the next draw. The picks below are <em>statistically informed</em>: they follow the
+    patterns most common in random draws and lean on past frequency and gaps. Play for fun, within your budget.
+  </div>
+
+  <div class="card empty" id="emptyState"></div>
+  <section class="tiles" id="tiles"></section>
+
+  <section class="card" id="picksCard">
+    <div class="card-head">
+      <div>
+        <h2>Suggested combinations</h2>
+        <p class="muted" id="stratDesc"></p>
+      </div>
+      <div class="controls">
+        <div class="seg" id="stratSeg"></div>
+        <select id="countSel" aria-label="How many combinations">
+          <option value="5">Top 5</option><option value="8">Top 8</option><option value="10">Top 10</option>
+        </select>
+        <button class="btn" id="reshuffle" title="Generate a different set">↻ New set</button>
+        <button class="btn" id="copyPicks" title="Copy to clipboard">⧉ Copy</button>
+      </div>
+    </div>
+    <div id="picks" class="picks"></div>
+    <p class="muted small">Every pick passes these filters: 2–4 odd numbers, 2–4 low numbers, a sum inside the common range,
+      at most one consecutive pair, at most 3 numbers from the same group of ten, and it has never been drawn before.
+      <span class="tag hot">H</span> hot in the last 30 draws &nbsp; <span class="tag due">D</span> overdue</p>
+  </section>
+
+  <div class="grid2">
+    <section class="card">
+      <div class="card-head">
+        <div><h2>Number board</h2><p class="muted" id="boardDesc"></p></div>
+        <div class="seg" id="boardSeg">
+          <button data-m="count" class="on">All-time</button>
+          <button data-m="recent">Last 30</button>
+          <button data-m="overdue">Overdue</button>
+        </div>
+      </div>
+      <div id="board" class="board"></div>
+      <div class="legend-ramp" id="boardLegend"></div>
+    </section>
+    <section class="card">
+      <div class="card-head"><div><h2>Hot, cold and overdue</h2><p class="muted">Based on the last 30 draws and on gaps between appearances.</p></div></div>
+      <div id="lists" class="lists"></div>
+    </section>
+  </div>
+
+  <section class="card">
+    <div class="card-head">
+      <div><h2>How often each number was drawn</h2>
+        <p class="muted" id="freqDesc"></p></div>
+      <div class="legend"><span class="sw" style="background:var(--cold)"></span>below expected
+        <span class="sw" style="background:var(--mid)"></span>about expected
+        <span class="sw" style="background:var(--hot)"></span>above expected</div>
+    </div>
+    <div id="freqChart" class="chart"></div>
+  </section>
+
+  <div class="grid2">
+    <section class="card">
+      <div class="card-head"><div><h2>Odd / even mix</h2><p class="muted">Share of draws with each mix, against the math for a random draw.</p></div>
+        <div class="legend"><span class="sw" style="background:var(--s1)"></span>Actual <span class="sw" style="background:var(--s2)"></span>Math says</div></div>
+      <div id="oddChart" class="chart"></div>
+    </section>
+    <section class="card">
+      <div class="card-head"><div><h2>Low / high mix</h2><p class="muted" id="lowDesc"></p></div>
+        <div class="legend"><span class="sw" style="background:var(--s1)"></span>Actual <span class="sw" style="background:var(--s2)"></span>Math says</div></div>
+      <div id="lowChart" class="chart"></div>
+    </section>
+  </div>
+
+  <div class="grid2">
+    <section class="card">
+      <div class="card-head"><div><h2>Sum of the six numbers</h2><p class="muted" id="sumDesc"></p></div></div>
+      <div id="sumChart" class="chart"></div>
+    </section>
+    <section class="card">
+      <div class="card-head"><div><h2>Numbers drawn together most</h2><p class="muted" id="pairDesc"></p></div></div>
+      <div id="pairs" class="pairs"></div>
+    </section>
+  </div>
+
+  <div class="grid3">
+    <section class="card"><h2>Repeats from the previous draw</h2><div id="repeat"></div></section>
+    <section class="card"><h2>Consecutive numbers</h2><div id="consec"></div></section>
+    <section class="card"><h2>Groups of ten</h2><div id="decades"></div></section>
+  </div>
+
+  <section class="card" id="btCard">
+    <div class="card-head">
+      <div><h2>Reality check: would these picks have won?</h2>
+        <p class="muted">Replays the last 40 draws. For each one, the app makes 5 picks using only results before that date, then counts the matches.</p></div>
+      <button class="btn primary" id="btBtn">Run test</button>
+    </div>
+    <div id="bt"></div>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><div><h2>Latest results</h2><p class="muted">Newest first. Rows come straight from your Excel file.</p></div></div>
+    <div class="table-wrap"><table class="tbl" id="recent"></table></div>
+  </section>
+
+  <section class="card method">
+    <h2>Methods used</h2>
+    <ul>
+      <li><b>Frequency and z-score:</b> how far each number's count is from the expected count (draws × 6 ÷ pool size).</li>
+      <li><b>Hot and cold:</b> counts in the last 30 draws compared to what is expected in 30 draws.</li>
+      <li><b>Gap (overdue) analysis:</b> draws since a number last appeared, divided by its own average gap.</li>
+      <li><b>Pair and trio counts:</b> which numbers have been drawn together most often.</li>
+      <li><b>Pattern groups (combinatorics):</b> odd/even and low/high mixes, with exact probabilities from the hypergeometric formula. Mixes like 3–3 and 2–4 come up far more often than 6–0, so picks stick to them.</li>
+      <li><b>Sum range:</b> the theoretical mean and spread of the sum of six numbers; picks stay within one standard deviation, where about two thirds of draws land.</li>
+      <li><b>Chi-square randomness test:</b> checks whether the counts are consistent with a fair, random draw.</li>
+      <li><b>Walk-forward backtest:</b> an honest check of how the picks would have done in the past.</li>
+    </ul>
+    <p class="muted small">Pattern filters only move you toward the common kinds of combinations; they do not raise the odds of any single ticket.
+      They can help you avoid popular picks (like 1-2-3-4-5-6 or birthdays only), which lowers the chance of sharing a jackpot.</p>
+  </section>
+</main>
+
+<div class="toast" id="toast"></div>
+<div class="tooltip" id="tip"></div>
+
+<!-- Add result modal -->
+<dialog id="addDlg">
+  <form method="dialog" id="addForm" class="dlg">
+    <h2>Add a draw result</h2>
+    <p class="muted small">It is saved right away into your Excel file (a backup copy is kept in the <code>backups</code> folder).</p>
+    <label>Game
+      <select id="fGame" required></select>
+    </label>
+    <label>Draw date <input type="date" id="fDate" required></label>
+    <div class="lbl">Winning numbers <span class="muted" id="fRange"></span></div>
+    <div class="numrow" id="fNums"></div>
+    <div class="row2">
+      <label>Jackpot (PHP) <input type="text" id="fJack" inputmode="decimal" placeholder="optional"></label>
+      <label>Winners <input type="number" id="fWin" min="0" placeholder="optional"></label>
+    </div>
+    <div class="err" id="fErr"></div>
+    <div class="dlg-actions">
+      <button type="button" class="btn" id="fCancel">Cancel</button>
+      <button type="submit" class="btn primary" id="fSave">Save to Excel</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Upload modal -->
+<dialog id="upDlg">
+  <div class="dlg">
+    <h2>Upload an Excel file</h2>
+    <p class="muted small">It replaces the current database file. The old one is saved in the <code>backups</code> folder.
+      Expected sheets: <b>6-58</b>, <b>6-55</b>, <b>6-49</b>, <b>6-45</b>, <b>6-42</b>, with columns
+      Game, Combinations (like 03-15-36-22-58-46), Draw date, Jackpot, Winners.</p>
+    <label class="drop" id="drop">
+      <input type="file" id="upFile" accept=".xlsx,.xlsm" hidden>
+      <span id="dropText">Drop your .xlsx file here, or click to choose</span>
+    </label>
+    <div class="err" id="upErr"></div>
+    <div class="dlg-actions">
+      <button type="button" class="btn" id="upCancel">Close</button>
+    </div>
+  </div>
+</dialog>
+
+<script src="/static/app.js?v=3"></script>
+</body>
+</html>
