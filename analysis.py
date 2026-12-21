@@ -215,6 +215,9 @@ def _consecutive_pairs(s):
 # Pick generation
 # --------------------------------------------------------------------------
 STRATEGIES = {
+    "pattern": {"label": "Pattern", "a": 0.0, "b": 0.0, "c": 0.0, "pair": 0.4,
+                "desc": "Uses the Pattern finder: numbers drawn most overall plus a bonus for the last 30 draws, "
+                        "combos built from pairs that often come out together, shaped like most real draws."},
     "balanced": {"label": "Balanced", "a": 0.35, "b": 0.35, "c": 0.35,
                  "desc": "Blends all-time frequency, recent form and overdue gaps, then keeps only the most common draw patterns."},
     "hot": {"label": "Hot numbers", "a": 0.4, "b": 0.9, "c": 0.0,
@@ -226,8 +229,18 @@ STRATEGIES = {
 }
 
 
+def pattern_scores(stats):
+    """Pattern score per number: all-time frequency vs expected, plus half
+    weight for the last-30-draws frequency vs expected. 2.0 = about average."""
+    exp = stats["expected_count"] or 1
+    return {x["n"]: x["count"] / exp + 0.5 * x["recent_ratio"] for x in stats["per_number"]}
+
+
 def _weights(stats, strat):
     p = STRATEGIES[strat]
+    if strat == "pattern":
+        # square the score so high scorers dominate the sampling
+        return {n: max(0.15, (v / 1.5) ** 2) for n, v in pattern_scores(stats).items()}
     w = {}
     for x in stats["per_number"]:
         v = 1 + p["a"] * max(-2, min(2, x["z"])) / 2 \
@@ -290,7 +303,7 @@ def generate(draws, max_n, strategy="balanced", count=5, seed=0, candidates=2000
         else:
             num_score = sum(weights[n] for n in c) / PICK
             pair_score = sum(pairs.get(p, 0) for p in combinations(c, 2)) / (15 * pair_exp)
-            score = num_score + 0.15 * min(pair_score, 2)
+            score = num_score + STRATEGIES[strategy].get("pair", 0.15) * min(pair_score, 2)
         scored.append((score, c))
 
     scored.sort(reverse=True)
@@ -345,4 +358,80 @@ def backtest(draws, max_n, strategy="balanced", tests=40, tickets=5):
         "hist": [{"k": k, "count": hist[k],
                   "pct": round(100 * hist[k] / n_tickets, 1) if n_tickets else 0,
                   "theory_pct": round(100 * hypergeom(max_n, PICK, PICK, k), 2)} for k in range(PICK + 1)],
+    }
+
+
+# --------------------------------------------------------------------------
+# Pattern finder: top 10 numbers + test of each method against chance
+# --------------------------------------------------------------------------
+def _top10_by(method, sets, max_n):
+    nums = range(1, max_n + 1)
+    f = Counter(n for s in sets for n in s)
+    if method == "pattern" or method == "recent":
+        r = Counter(n for s in sets[-30:] for n in s)
+    if method == "pattern":
+        D = len(sets)
+        exp, rexp = D * PICK / max_n, min(30, D) * PICK / max_n
+        key = lambda n: -(f[n] / exp + 0.5 * r[n] / rexp)
+    elif method == "alltime":
+        key = lambda n: -f[n]
+    elif method == "recent":
+        key = lambda n: (-r[n], -f[n])
+    elif method == "cold":
+        key = lambda n: f[n]
+    else:  # overdue
+        last = {}
+        for i, s in enumerate(sets):
+            for n in s:
+                last[n] = i
+        key = lambda n: last.get(n, -1)
+    return sorted(nums, key=lambda n: (key(n), n))[:10]
+
+
+PATTERN_METHODS = {
+    "pattern": "Pattern score (used for the top 10)",
+    "alltime": "Most drawn overall",
+    "recent": "Hot in the last 30 draws",
+    "overdue": "Most overdue",
+    "cold": "Least drawn overall",
+}
+
+
+def pattern_report(draws, max_n, stats=None, warmup=100):
+    """Top 10 numbers by pattern score, and a walk-forward test: for each draw
+    after `warmup`, take each method's top 10 using only earlier draws and
+    count how many of the 6 drawn numbers were in it."""
+    stats = stats or analyze(draws, max_n)
+    sets = [d["numbers"] for d in draws]
+    sc = pattern_scores(stats)
+    info = {x["n"]: x for x in stats["per_number"]}
+    top = sorted(sc, key=lambda n: (-sc[n], n))[:10]
+    warmup = min(warmup, max(30, len(sets) // 3))
+    chance = PICK * 10 / max_n
+    methods = []
+    rng = random.Random(7)
+    tests = range(warmup, len(sets))
+    for m, label in list(PATTERN_METHODS.items()) + [("random", "Random 10 numbers (control)")]:
+        hits = 0
+        for t in tests:
+            picks = rng.sample(range(1, max_n + 1), 10) if m == "random" else _top10_by(m, sets[:t], max_n)
+            hits += len(set(picks) & set(sets[t]))
+        avg = hits / len(tests) if len(tests) else 0
+        methods.append({"key": m, "label": label, "avg_hits": round(avg, 3),
+                        "vs_chance_pct": round(100 * (avg / chance - 1), 1) if chance else 0})
+    # standard error of hits per draw for a random 10-number list
+    p10 = 10 / max_n
+    var = PICK * p10 * (1 - p10) * (max_n - PICK) / (max_n - 1)
+    se = math.sqrt(var / len(tests)) if len(tests) else 0
+    for x in methods:
+        x["beats_chance"] = x["avg_hits"] - chance > 2 * se
+    return {
+        "top10": [{"n": n, "score": round(sc[n], 2), "count": info[n]["count"], "recent": info[n]["recent"],
+                   "gap": info[n]["current_gap"]} for n in top],
+        "expected_count": stats["expected_count"],
+        "draws_tested": len(tests),
+        "chance": round(chance, 3),
+        "noise": round(2 * se, 3),
+        "methods": methods,
+        "any_beats": any(x["beats_chance"] for x in methods if x["key"] != "random"),
     }

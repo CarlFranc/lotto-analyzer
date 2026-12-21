@@ -49,8 +49,10 @@ Safari 16 or newer (macOS Ventura or later, or an updated Monterey/Big Sur) is r
   date already has a result, it asks whether to replace it.
 - **✕ in "Latest results"** deletes a row from the Excel file (handy for typos).
 - **⇪ Upload Excel**: load a different or updated workbook. It replaces the current one.
-- **Suggested combinations**: choose a strategy (Balanced, Hot, Overdue, or Pure random
-  as a control), Top 5 / 8 / 10, *New set* for a different batch, *Copy* to copy them.
+- **Suggested combinations**: choose a strategy (Pattern, the default, or Balanced, Hot, Overdue,
+  or Pure random as a control), Top 5 / 8 / 10, *New set* for a different batch, *Copy* to copy them.
+- **Pattern finder**: shows the top 10 numbers by pattern score (overall frequency plus a bonus
+  for the last 30 draws) and replays past draws to check whether any pattern beat chance.
 
 **Close the Excel file in Excel (or Numbers) before saving a result from the app.** Windows locks
 open files; the app will tell you if it can't save.

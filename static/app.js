@@ -1,6 +1,6 @@
 /* PCSO Lotto Analyzer - front end (no external libraries, works offline) */
 const GAME_COLORS = { "6-58": "#6a4ce2", "6-55": "#f47230", "6-49": "#00b894", "6-45": "#257de0", "6-42": "#e24d8b" };
-const state = { summary: null, game: localStorage.getItem("game") || "6-58", strategy: "balanced",
+const state = { summary: null, game: localStorage.getItem("game") || "6-58", strategy: "pattern",
   count: 5, seed: 0, data: null, picks: [], boardMetric: "count" };
 
 const $ = (s) => document.querySelector(s);
@@ -97,6 +97,7 @@ async function loadGame() {
   $("#main").classList.remove("nodata");
   renderAll();
   loadPicks();
+  loadPatterns();
 }
 
 /* ---------- render ---------- */
@@ -253,6 +254,27 @@ document.querySelectorAll("#boardSeg button").forEach((b) => b.onclick = () => {
   document.querySelectorAll("#boardSeg button").forEach((x) => x.classList.toggle("on", x === b));
   renderBoard();
 });
+
+/* ---------- pattern finder ---------- */
+async function loadPatterns() {
+  const game = state.game;
+  $("#pat").innerHTML = `<div class="muted">Looking for patterns…</div>`;
+  try {
+    const r = await api(`/api/patterns/${game}`);
+    if (game !== state.game) return;
+    const best = Math.max(...r.methods.map((m) => m.avg_hits), r.chance);
+    $("#pat").innerHTML = `
+      <div class="balls" style="margin-bottom:6px">${r.top10.map((x, i) => `<span data-tip="<b>#${i + 1}: ${pad(x.n)}</b><br>Pattern score ${x.score} (2.0 is average)<br>Drawn ${x.count} times (expected ${r.expected_count})<br>Last 30 draws: ${x.recent}<br>Draws since seen: ${x.gap}">${ball(x.n)}</span>`).join("")}</div>
+      <p class="muted small">Hover a number for its score. The <b>Pattern</b> strategy above builds its combinations from these numbers.</p>
+      <h3 style="margin-top:14px">Did any pattern beat chance?</h3>
+      <p class="muted small">Average numbers matched per draw by each method's top 10, over ${r.draws_tested} past draws. Pure chance gives <b>${r.chance}</b>; differences under ±${r.noise} are just luck.</p>
+      <table class="kv">${r.methods.map((m) => `<tr><td>${esc(m.label)}</td><td><div class="minibar" style="display:inline-block;width:${(m.avg_hits / best) * 120}px;vertical-align:middle"></div>
+        <b>${m.avg_hits}</b> <span class="muted">(${m.vs_chance_pct >= 0 ? "+" : ""}${m.vs_chance_pct}% vs chance${m.beats_chance ? ", above noise" : ""})</span></td></tr>`).join("")}</table>
+      <div class="muted" style="margin-top:10px">${r.any_beats
+        ? "One method came out above the noise level in this sample. With several methods tested, one can do this by luck, so treat it with care."
+        : "Verdict: no pattern beat chance. The draws behave like a fair random draw, so these numbers are as likely as any others."}</div>`;
+  } catch (e) { $("#pat").innerHTML = `<div class="err">${esc(e.message)}</div>`; }
+}
 
 /* ---------- backtest ---------- */
 $("#btBtn").onclick = async () => {

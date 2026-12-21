@@ -201,9 +201,9 @@ def picks(key):
     data, _, _ = load_data()
     if not data or len(data[key]) < MIN_DRAWS:
         return jsonify({"error": f"Need at least {MIN_DRAWS} draws for this game."}), 400
-    strategy = request.args.get("strategy", "balanced")
+    strategy = request.args.get("strategy", "pattern")
     if strategy not in analysis.STRATEGIES:
-        strategy = "balanced"
+        strategy = "pattern"
     count = max(5, min(10, int(request.args.get("count", 5))))
     seed = int(request.args.get("seed", 0))
     result = analysis.generate(data[key], GAMES[key]["max"], strategy, count, seed, stats=stats_for(key))
@@ -217,14 +217,28 @@ def backtest(key):
     data, _, _ = load_data()
     if not data or len(data[key]) < 60:
         return jsonify({"error": "The reality check needs at least 60 draws for this game."}), 400
-    strategy = request.args.get("strategy", "balanced")
+    strategy = request.args.get("strategy", "pattern")
     if strategy not in analysis.STRATEGIES:
-        strategy = "balanced"
+        strategy = "pattern"
     bt = _cache.setdefault("bt", {})
     ck = (key, strategy, _cache["mtime"])
     if ck not in bt:
         bt[ck] = analysis.backtest(data[key], GAMES[key]["max"], strategy)
     return jsonify(bt[ck])
+
+
+@app.get("/api/patterns/<key>")
+def patterns(key):
+    if key not in GAMES:
+        return jsonify({"error": "Unknown game"}), 404
+    data, _, _ = load_data()
+    if not data or len(data[key]) < 60:
+        return jsonify({"error": "The pattern finder needs at least 60 draws for this game."}), 400
+    pc = _cache.setdefault("patterns", {})
+    ck = (key, _cache["mtime"])
+    if ck not in pc:
+        pc[ck] = analysis.pattern_report(data[key], GAMES[key]["max"], stats=stats_for(key))
+    return jsonify(pc[ck])
 
 
 @app.post("/api/upload")

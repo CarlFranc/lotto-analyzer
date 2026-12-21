@@ -55,6 +55,15 @@
       <span class="tag hot">H</span> hot in the last 30 draws &nbsp; <span class="tag due">D</span> overdue</p>
   </section>
 
+  <section class="card" id="patCard">
+    <div class="card-head">
+      <div><h2>Pattern finder: top 10 numbers</h2>
+        <p class="muted">Scores each number on how often it came out overall, plus a half-weight bonus for the last 30 draws.
+          Then it replays past draws to check if this or any other pattern would have beaten chance.</p></div>
+    </div>
+    <div id="pat"></div>
+  </section>
+
   <div class="grid2">
     <section class="card">
       <div class="card-head">
@@ -139,6 +148,7 @@
       <li><b>Pattern groups (combinatorics):</b> odd/even and low/high mixes, with exact probabilities from the hypergeometric formula. Mixes like 3–3 and 2–4 come up far more often than 6–0, so picks stick to them.</li>
       <li><b>Sum range:</b> the theoretical mean and spread of the sum of six numbers; picks stay within one standard deviation, where about two thirds of draws land.</li>
       <li><b>Chi-square randomness test:</b> checks whether the counts are consistent with a fair, random draw.</li>
+      <li><b>Pattern finder:</b> ranks numbers by overall plus recent frequency, then replays every draw after the first 100 to compare five pattern methods with random picks.</li>
       <li><b>Walk-forward backtest:</b> an honest check of how the picks would have done in the past.</li>
     </ul>
     <p class="muted small">Pattern filters only move you toward the common kinds of combinations; they do not raise the odds of any single ticket.
